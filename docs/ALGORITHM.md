@@ -6,17 +6,17 @@ The method retention-bench runs, end to end. It is written for WoWAH; the same m
 
 WoWAH is a table of **snapshots**: every 10 minutes from 2006-01-01 to 2009-01-10, one row per avatar online on one realm, with time, avatar id, level and zone. 36.5 million rows. Nothing else exists: no login events, no accounts.
 
-| Term            | Meaning                                                                                                                                                                                      |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Avatar          | One character, an integer id. The unit of prediction. One person may own several                                                                                                             |
-| Zone            | A named area of the game map, e.g. Durotar or Orgrimmar; 229 in total, and every snapshot records the avatar's current zone                                                                  |
-| Level           | The avatar's character level, 1 to 80, recorded in every snapshot                                                                                                                            |
-| Day             | Calendar day in the dataset's own clock (the collector ran in Taiwan)                                                                                                                        |
-| Active on a day | Appears in at least one snapshot that day                                                                                                                                                    |
+| Term            | Meaning                                                                                                                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Avatar          | One character, an integer id. The unit of prediction. One person may own several                                                                                                              |
+| Zone            | A named area of the game map, e.g. Durotar or Orgrimmar; 229 in total, and every snapshot records the avatar's current zone                                                                   |
+| Level           | The avatar's character level, 1 to 80, recorded in every snapshot                                                                                                                             |
+| Day             | Calendar day in the dataset's own clock (the collector ran in Taiwan)                                                                                                                         |
+| Active on a day | Appears in at least one snapshot that day                                                                                                                                                     |
 | Session         | Consecutive snapshots of one avatar with gaps ≤ 20 min (one missed sample tolerated); a longer gap starts a new session                                                                      |
 | Session minutes | (last snapshot − first snapshot) + 10, per session; minutes after midnight are not credited to the day before                                                                                |
 | New avatar      | Level ≤ 5 in its first snapshot. The trace opens with every existing character present; this separates a fresh character from a veteran logging in. Death Knights (start at 55) are excluded |
-| Cohort          | All new avatars whose first active day is the same day $d$, the cohort date. Exclusions, labels and the split all act on whole cohorts                                                       |
+| Cohort          | All new avatars whose first active day is the same day $d$, the cohort date. Exclusions, labels and the split all act on whole cohorts                                                      |
 
 # Notation
 
@@ -154,7 +154,7 @@ $J$ is convex. Gradient: $\partial J / \partial w = \sum_i (p_i - y_i)\,x_i + w 
 
 # 5. Platt calibration
 
-A model can rank correctly and still say 0.3 for a group of whom 20% return. Platt fits two numbers on **validation** rows, minimizing the same log loss with $z$ as the only input:
+A model can rank correctly and still say 0.3 for a group of whom 20% return. Platt fits two numbers on **validation** rows, minimizing the same log loss with $z$ as the only input.
 
 $$
 \hat p = \sigma(a\, z + c)
@@ -164,27 +164,27 @@ $a < 1$ pulls probabilities toward 0.5 (overconfident model), $c$ shifts them; $
 
 # 6. Threshold
 
-Threshold $t$ 只用在最后一步：把概率 $\hat p$ 变成“回流”或“流失”的结论。
+The threshold $t$ is used only in the last step, to turn the calibrated probability $\hat p$ into a decision: predict return if $\hat p \ge t$, churn otherwise.
 
-```
-for t in distinct validation scores:   # predict return if p_hat >= t
-    f1[t] = F1 on validation
-threshold = argmax f1      # ties -> higher t
-```
+It is chosen on the validation rows, after Platt scaling:
+
+1. Every distinct calibrated probability on validation is a candidate $t$.
+2. For each candidate, predict return for the validation rows with $\hat p \ge t$ and compute F1 against their labels.
+3. Keep the candidate with the highest F1. On a tie, keep the higher candidate.
 
 # 7. Evaluation (test rows only)
 
-| Metric             | Definition                                                                        | Read it as                                  |
-| ------------------ | --------------------------------------------------------------------------------- | ------------------------------------------- |
-| Precision / recall | Of predicted returners, fraction that returned / of returners, fraction predicted | At the threshold                            |
-| F1                 | $2PR/(P+R)$                                                                     | What the threshold maximizes on validation  |
-| PR-AUC             | Area under precision-recall as the threshold sweeps from 1 to 0                   | Compare with the floor                      |
-| Floor              | Test return rate = no-skill PR-AUC                                                | 0.207 here                                  |
-| ROC-AUC            | P(random returner scores above random churner)                                    | Secondary; optimistic under skew            |
+| Metric             | Definition                                                                           | Read it as                                  |
+| ------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------- |
+| Precision / recall | Of predicted returners, fraction that returned / of returners, fraction predicted    | At the threshold                            |
+| F1                 | $2PR/(P+R)$                                                                        | What the threshold maximizes on validation  |
+| PR-AUC             | Area under precision-recall as the threshold sweeps from 1 to 0                      | Compare with the floor                      |
+| Floor              | Test return rate = no-skill PR-AUC                                                   | 0.207 here                                  |
+| ROC-AUC            | P(random returner scores above random churner)                                       | Secondary; optimistic under skew            |
 | Brier              | mean $(\hat p_i - y_i)^2$, the binary form; half of Brier's (1950) two-class score | Lower is better; ranking and scale together |
-| Reliability bins   | Bin by $\hat p$; compare mean $\hat p$ with observed return rate              | "When it says 30%, is it 30%?"              |
-| Decile lift        | Ten equal groups by $\hat p$; group rate / overall rate                         | "Top 10% return at k× the base rate"       |
-| Confusion          | TP, FP, FN, TN at the threshold, plus majority-class accuracy beside it           |                                             |
+| Reliability bins   | Bin by $\hat p$; compare mean $\hat p$ with observed return rate                 | "When it says 30%, is it 30%?"              |
+| Decile lift        | Ten equal groups by $\hat p$; group rate / overall rate                            | "Top 10% return at k× the base rate"       |
+| Confusion          | TP, FP, FN, TN at the threshold, plus majority-class accuracy beside it              |                                             |
 
 **Suppression.** Every cell: ≥ 10 returned and ≥ 10 churned. Merge adjacent bins or deciles until true. Check the three tables jointly: pool all bin and threshold boundaries, require every band between consecutive boundaries to pass, let each table use only its surviving boundaries. Otherwise subtracting one table from another could recover a small cell.
 
@@ -216,24 +216,23 @@ Checks 2 and 5 are not checked at run time; they hold by how the code is written
 
 The Lichess files hold one header block per rated game. Everything from section 1 onwards is unchanged; only the data definitions differ.
 
-| Term | Meaning |
-| --- | --- |
-| Account | One username, the unit of prediction |
-| Day | UTC calendar day |
-| Game | One rated real-time game; correspondence games and games a player played against themselves are dropped |
-| Active on a day | Starts at least one rated game that day. A game running past midnight does not make the next day active |
-| Game length | Lichess's own estimate, initial + 40 × increment seconds; the files carry no clock data before April 2017 |
-| Session | Consecutive games of one account whose start falls within 30 min of the previous game's estimated end |
-| Session minutes | First start to last estimated end, per session; minutes after midnight are not credited to the day before |
-| New account | First rated game rated exactly 1500 with a rating change of at least 50, first seen between 2013-04-01 and 2014-05-31. Every new Lichess rating starts at 1500; 2013-01 to 2013-03 is a burn-in that marks existing accounts |
+| Term            | Meaning                                                                                                                                                                                                                      |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account         | One username, the unit of prediction                                                                                                                                                                                         |
+| Day             | UTC calendar day                                                                                                                                                                                                             |
+| Game            | One rated real-time game; correspondence games and games a player played against themselves are dropped                                                                                                                      |
+| Active on a day | Starts at least one rated game that day. A game running past midnight does not make the next day active                                                                                                                      |
+| Game length     | Lichess's own estimate, initial + 40 × increment seconds; the files carry no clock data before April 2017                                                                                                                   |
+| Session         | Consecutive games of one account whose start falls within 30 min of the previous game's estimated end                                                                                                                        |
+| Session minutes | First start to last estimated end, per session; minutes after midnight are not credited to the day before                                                                                                                    |
+| New account     | First rated game rated exactly 1500 with a rating change of at least 50, first seen between 2013-04-01 and 2014-05-31. Every new Lichess rating starts at 1500; 2013-01 to 2013-03 is a burn-in that marks existing accounts |
 
 Five features, all from games started on $d_i$:
 
-| Feature | raw = |
-| --- | --- |
-| `sessions` | Number of sessions on $d_i$ |
-| `session_minutes` | Sum of session minutes on $d_i$ |
-| `games` | Number of games started on $d_i$ |
-| `wins` | Number of those games won |
-| `speeds` | Distinct speed classes played (bullet, blitz, classical) |
-
+| Feature             | raw =                                                    |
+| ------------------- | -------------------------------------------------------- |
+| `sessions`        | Number of sessions on $d_i$                            |
+| `session_minutes` | Sum of session minutes on $d_i$                        |
+| `games`           | Number of games started on $d_i$                       |
+| `wins`            | Number of those games won                                |
+| `speeds`          | Distinct speed classes played (bullet, blitz, classical) |

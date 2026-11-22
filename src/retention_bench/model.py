@@ -91,16 +91,16 @@ def calibrated(base: Fitted, platt: Platt) -> Fitted:
 
 
 def max_f1_threshold(p_val: np.ndarray, y_val: np.ndarray) -> float:
-    """The cut maximizing F1 on validation, predicting return at or above it. Ties go to the higher cut."""
+    """The threshold maximizing F1 on validation, predicting return at or above it. Ties go to the higher threshold."""
     order = np.argsort(-p_val)
     p_sorted, y_sorted = p_val[order], y_val[order]
     tp = np.cumsum(y_sorted)
     fp = np.cumsum(1 - y_sorted)
     fn = y_sorted.sum() - tp
     f1 = 2 * tp / np.maximum(2 * tp + fp + fn, 1)
-    # only evaluate at the last index of each distinct score (predict >= cut)
+    # only evaluate at the last index of each distinct score (predict >= threshold)
     last = np.r_[p_sorted[1:] != p_sorted[:-1], True]
     cand = np.where(last)[0]
     best = cand[np.argmax(f1[cand])]
-    # ties -> higher cut: argmax returns the first max, which is the highest score
+    # ties -> higher threshold: argmax returns the first max, which is the highest score
     return float(p_sorted[best])
