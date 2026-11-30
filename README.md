@@ -2,6 +2,10 @@
 
 Day-one return prediction on two public game datasets. The question it answers: on public data, with a label constructed from behaviour, how far does first-day activity predict whether a new player comes back the next day, and is the predicted probability honest?
 
+## Technical report
+
+The documents in `docs/` form a technical report by Pengjun Lu, released as [v1.0](https://github.com/PenguinPowerUp/csds395-retention-bench/releases/tag/v1.0) on 2026-11-30.
+
 ## Datasets
 
 - **WoWAH.** World of Warcraft Avatar History: Y.-T. Lee, K.-T. Chen, Y.-M. Cheng and C.-L. Lei, "World of Warcraft Avatar History Dataset", *Proceedings of ACM MMSys 2011*. Downloaded at run time from the ACM MMSys dataset track mirror at WPI.
@@ -22,6 +26,7 @@ pip install -e ".[dev]"
 ```
 
 Or use conda:
+
 ```bash
 conda create -n retention-bench python=3.12
 conda activate retention-bench
