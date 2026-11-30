@@ -1,6 +1,6 @@
 # D1 Return Prediction: Algorithm
 
-The method retention-bench runs, end to end. It is written for WoWAH; the same method runs unchanged on the Lichess open database, whose data definitions are in the last section. Written from the public description of the method and the standard literature; no company code, data or figure. Numbers in examples are the fitted values in `results/wowah/model.json`.
+Pengjun Lu, 2026-11-30. The method retention-bench runs, end to end. It is written for WoWAH; the same method runs unchanged on the Lichess open database, whose data definitions are in the last section. Written from the public description of the method and the standard literature; no company code, data or figure. Numbers in examples are the fitted values in `results/wowah/model.json`.
 
 # Data
 

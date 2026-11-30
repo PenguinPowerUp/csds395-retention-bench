@@ -1,6 +1,6 @@
 # Main Findings
 
- The same pipeline runs on two public game datasets, World of Warcraft avatars (WoWAH) and Lichess chess accounts. Full results are in [RESULTS-WOWAH.md](RESULTS-WOWAH.md) and [RESULTS-LICHESS.md](RESULTS-LICHESS.md).
+Pengjun Lu, 2026-11-30. The same pipeline runs on two public game datasets, World of Warcraft avatars (WoWAH) and Lichess chess accounts. Full results are in [RESULTS-WOWAH.md](RESULTS-WOWAH.md) and [RESULTS-LICHESS.md](RESULTS-LICHESS.md).
 
 In one sentence: first-day playtime reliably predicts whether a new player returns the next day, but the predicted probability can be trusted only while the return rate stays close to the rate the model was calibrated on.
 
